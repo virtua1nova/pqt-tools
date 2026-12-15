@@ -20,6 +20,15 @@
                 </div>
             </div>
             <div>
+                <label for="proxyPort" style="display: inline-block; margin-bottom: 5px;">
+                    代理:
+                </label>
+                <div style="display: flex; align-items: flex-start;">
+                    <button style="margin-right: 10px; cursor: pointer;" disabled>{{loopback}}</button>
+                    <input type="number" placeholder="请输入" id="proxyPort" style="margin-right: 10px; height: 24px; width: 10%;" v-model.number="port">
+                </div>
+            </div>
+            <div>
                 <label for="newAmount" style="display: inline-block; margin-bottom: 5px;">
                     兑换数量:
                 </label>
@@ -102,6 +111,12 @@ const TYPE1 = "curl";
 const TYPE2 = "PowerShell";
 const TYPE3 = "fetch";
 const fieldPattern = /[\-]+\w+\s+/;
+const port = ref("");
+const loopback = ref("http://127.0.0.1");
+const proxies = computed(() => ({
+    // [TYPE1]: "",
+    [TYPE2]: port.value ? `-Proxy "${loopback.value}:${port.value}"` : ""
+}));
 
 const { config, queryExchangeDataConfig } = useGetExchangeDataConfig();
 const { list, queryExchangeData, spreadsheetSource } = useGetExchangeData();
@@ -300,7 +315,9 @@ function powerShellParser(command, commandParsed) {
     commandParsed.part2 = part2;
     const groups = commandParsed.part1.match(/Invoke-WebRequest.*?["'](.*?)["']/);
     const extra = {
-        url: groups ? groups[1] : ""
+        url: groups ? groups[1] : "",
+        index,
+        key
     };
     commandParsed.extra = extra;
 }
@@ -432,6 +449,11 @@ function generate() {
         if (commandParsed.part3) {
             newCommand.value += ` ${commandParsed.part3}`;
         }
+
+        let proxy;
+        if ((proxy = proxies.value[commandParsed.type])) {
+            newCommand.value = `${newCommand.value} ${proxy}`;
+        }
     }
 }
 
@@ -496,3 +518,22 @@ function clear() {
     executable.value && (executable.value = false);
 }
 </script>
+
+<style scoped>
+/* Chrome / Safari / Edge (WebKit 内核) */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Firefox */
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* 新标准，逐步替代上面两条（现代浏览器优先认这个） */
+input[type="number"] {
+  appearance: textfield;
+}
+</style>
